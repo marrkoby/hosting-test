@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Universe – hosting test</title>
+
+  <!-- These two lines let iPhone open the page full screen from the home screen -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#FAFAF6">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 32px 20px;
+      background: #FAFAF6;      /* paper */
+      color: #2B211C;           /* ink */
+      font-family: -apple-system, system-ui, sans-serif;
+    }
+    h1 { color: #64291F; font-size: 26px; margin: 0 0 4px; }
+    .host { font-family: ui-monospace, monospace; font-size: 14px; margin-bottom: 24px; }
+    .row {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 14px 16px; margin-bottom: 10px;
+      background: #fff; border: 1px solid #DAC9C8; border-radius: 12px;
+    }
+    .ok   { color: #3d6b2f; font-weight: 600; }
+    .bad  { color: #b0302a; font-weight: 600; }
+    .wait { color: #64291F; }
+    button {
+      margin-top: 16px; padding: 14px 20px; width: 100%;
+      font-size: 16px; border: 0; border-radius: 12px;
+      background: #F2B5C4; color: #2B211C;
+    }
+  </style>
+</head>
+<body>
+  <h1>Hosting test</h1>
+  <div class="host" id="host"></div>
+
+  <div class="row"><span>Page loaded</span>      <span id="page" class="wait">…</span></div>
+  <div class="row"><span>Data file (fetch)</span> <span id="data" class="wait">…</span></div>
+  <div class="row"><span>Google Fonts</span>      <span id="fonts" class="wait">…</span></div>
+
+  <button onclick="location.reload()">Test again</button>
+
+  <script>
+    // Show which hosting this copy of the page is on
+    document.getElementById('host').textContent = location.host || 'opened from a file';
+
+    function show(id, ok, text) {
+      const el = document.getElementById(id);
+      el.className = ok ? 'ok' : 'bad';
+      el.textContent = text;
+    }
+
+    // 1. How long the page itself took to load
+    window.addEventListener('load', () => {
+      const ms = Math.round(performance.now());
+      show('page', ms < 3000, ms + ' ms');
+    });
+
+    // 2. Can the page fetch a small data file from the same hosting?
+    //    (The real app will load lists and ratings like this.)
+    async function testData() {
+      const start = performance.now();
+      try {
+        const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+        const json = await res.json();
+        const ms = Math.round(performance.now() - start);
+        show('data', json.ok === true, ms + ' ms');
+      } catch (e) {
+        show('data', false, 'failed');
+      }
+    }
+
+    // 3. Can the phone reach Google Fonts? If not, the app must carry its own font files.
+    async function testFonts() {
+      const start = performance.now();
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(), 8000));
+      try {
+        await Promise.race([
+          fetch('https://fonts.googleapis.com/css2?family=Archivo&display=swap', { cache: 'no-store' }),
+          timeout
+        ]);
+        show('fonts', true, Math.round(performance.now() - start) + ' ms');
+      } catch (e) {
+        show('fonts', false, 'blocked or too slow');
+      }
+    }
+
+    testData();
+    testFonts();
+  </script>
+</body>
+</html>

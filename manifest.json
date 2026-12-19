@@ -1,0 +1,8 @@
+{
+  "name": "My Universe test",
+  "short_name": "MU test",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAFAF6",
+  "theme_color": "#FAFAF6"
+}
